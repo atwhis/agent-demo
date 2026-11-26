@@ -1,6 +1,6 @@
 package com.atwhis.agentdemo.ai.model;
 
-import com.atwhis.agentdemo.ai.chat.ConversationService;
+import org.springframework.ai.chat.messages.Message;
 import com.atwhis.agentdemo.ai.tool.ChartTools;
 import com.atwhis.agentdemo.ai.tool.SalesTools;
 import com.atwhis.agentdemo.ai.tool.ToolResultRecorder;
@@ -23,28 +23,26 @@ import java.util.Map;
 public class SpringAiChatGateway implements ChatGateway {
     private final ModelRegistry registry;
     private final SystemPromptService promptService;
-    private final ConversationService conversations;
 
     private final List<ToolCallback> tools;
 
-    public SpringAiChatGateway(ModelRegistry registry, SystemPromptService promptService, ConversationService conversations,
+    public SpringAiChatGateway(ModelRegistry registry, SystemPromptService promptService,
                                SalesTools sales, ChartTools charts, ToolResultRecorder recorder) {
         this.registry = registry;
         this.promptService = promptService;
-        this.conversations = conversations;
         this.tools = Arrays.stream(ToolCallbacks.from(sales, charts))
                 .<ToolCallback>map(callback -> new TracedToolCallback(callback, recorder)).toList();
     }
 
     @Override
-    public Flux<String> stream(String modelId, String message, String traceId) {
+    public Flux<String> stream(String modelId, String message, String traceId, List<Message> history) {
         String systemPrompt = promptService.currentPrompt();
         log.info("发送模型请求: traceId={}, modelId={}", traceId, modelId);
         // A registry lookup selects one immutable ChatClient; no shared model setting is mutated per request.
         return registry.requireClient(modelId).prompt()
                 .templateRenderer(new NoOpTemplateRenderer())
                 .system(systemPrompt)
-                .messages(conversations.historyForTurn(traceId))
+                .messages(history)
                 .user(message)
                 // Spring AI forwards this context to every Tool call made in this model turn.
                 .toolCallbacks(tools)

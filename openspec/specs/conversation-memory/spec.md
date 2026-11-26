@@ -7,11 +7,19 @@
 ## Requirements
 
 ### Requirement: Bounded in-memory conversation window
-系统 SHALL 按 conversationId 在内存中保存最近 10 轮完整用户／助手消息，每轮由用户问题与最终助手回答组成，最多 20 条；超出窗口时 SHALL 移除最旧完整轮次，不生成摘要。服务重启后 MUST 清空记忆，模型上下文不得包含其他会话的消息。
+系统 SHALL 按 conversationId 在内存中保存滚动摘要和最近的完整成功问答。路由前若已有 10 轮原文或历史超过 24,000 个 UTF-8 字节，系统 SHALL 使用本轮所选模型同步合并已有摘要与较早轮次，优先保留最近 4 轮，按完整轮次缩减以满足字节预算。摘要（含标记）最多 2,000 字节，记录仍有效的条件、偏好和待澄清事项，近期更正优先。路由与销售生成 MUST 使用同一历史快照；知识问答仍按补全后的问题检索本轮证据。
 
-#### Scenario: Evict the oldest complete turn
-- **WHEN** 在模型上下文预算充足时，同一会话完成第 11 轮回答
-- **THEN** 后续请求的历史只包含第 2 至第 11 轮，且不存在只剩用户问题或助手回答的孤立半轮
+#### Scenario: Compact before the eleventh request
+- **WHEN** 同一会话已有 10 轮短问答，第 11 轮开始且摘要成功
+- **THEN** 本轮历史为前 6 轮的摘要和后 4 轮原文，后续压缩合并此前摘要
+
+#### Scenario: Continue when summarization fails
+- **WHEN** 摘要超过 5 秒、请求失败、返回空白或超出长度
+- **THEN** 保留旧摘要，用总预算内最近的完整问答继续，本次提交成功时原文窗口最多保留 10 轮
+
+#### Scenario: Clear during summarization
+- **WHEN** 会话清空或本轮终止后摘要才返回
+- **THEN** 迟到的摘要不能更新已清空或复用同一 ID 的会话
 
 #### Scenario: Restart the application
 - **WHEN** 应用重启后用户继续使用此前的 conversationId

@@ -20,6 +20,6 @@ public class DisabledAiConfiguration {
 
     @Bean
     ChatGateway disabledChatGateway() {
-        return (modelId, message, traceId) -> Flux.error(new IllegalArgumentException("模型功能当前未启用"));
+        return (modelId, message, traceId, history) -> Flux.error(new IllegalArgumentException("模型功能当前未启用"));
     }
 }

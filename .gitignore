@@ -8,4 +8,6 @@
 !/agent-demo-ai/agent-demo-ai-service/src/main/resources/models/embedding/README.md
 /agent-demo-ai/agent-demo-ai-service/src/main/resources/models/reranker/*
 !/agent-demo-ai/agent-demo-ai-service/src/main/resources/models/reranker/README.md
-**/src/test/java/
+**/src/test/java/**
+!/agent-demo-ai/agent-demo-ai-service/src/test/java/**/
+!/agent-demo-ai/agent-demo-ai-service/src/test/java/com/atwhis/agentdemo/ai/chat/ConversationCompactionTest.java
